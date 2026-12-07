@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
-import type { GameRules } from '@/features/game/domain/types'
 import { useI18n } from '@/shared/i18n/useI18n'
 import { RouteName } from '@/shared/router/routeNames'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useTournamentStore } from '../stores/tournamentStore'
+import type { NewTournamentInput } from '../domain/tournament'
 import TournamentCreateForm from '../components/TournamentCreateForm.vue'
 
 const store = useTournamentStore()
@@ -14,7 +14,7 @@ const { t } = useI18n()
 
 const submitting = shallowRef(false)
 
-async function onSubmit(input: { name: string; rules: GameRules }): Promise<void> {
+async function onSubmit(input: NewTournamentInput): Promise<void> {
   submitting.value = true
   try {
     const tournament = await store.create(input)

@@ -34,6 +34,8 @@ export interface GameRules {
 
 export interface GameSetupConfig extends GameRules {
   playerNames: string[]
+  /** Игра заканчивается первым закрытием, остальные игроки раунд не добрасывают. */
+  finishOnFirstCheckout?: boolean
 }
 
 /** К чему относится партия: движок игры одинаков, отличаются источник игроков, правила и использование результата. */

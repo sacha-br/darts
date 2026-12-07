@@ -3,7 +3,7 @@ import { useGameStore } from '@/features/game/stores/gameStore'
 import { activeGameLocation } from '@/features/game/routing'
 import { useI18n } from '@/shared/i18n/useI18n'
 import type { Tournament, TournamentMatch } from '../domain/types'
-import { lineupNames } from '../domain/tournament'
+import { getMatchRules, lineupNames } from '../domain/tournament'
 
 export function useTournamentMatchLauncher() {
   const game = useGameStore()
@@ -27,7 +27,11 @@ export function useTournamentMatchLauncher() {
 
   async function play(tournament: Tournament, match: TournamentMatch): Promise<void> {
     game.startGame(
-      { ...tournament.rules, playerNames: lineupNames(tournament, match.lineup) },
+      {
+        ...getMatchRules(tournament, match),
+        playerNames: lineupNames(tournament, match.lineup),
+        finishOnFirstCheckout: match.stage === 'playoff',
+      },
       { kind: 'tournament', tournamentId: tournament.id, matchId: match.id },
     )
     await router.push(activeGameLocation(game.context))

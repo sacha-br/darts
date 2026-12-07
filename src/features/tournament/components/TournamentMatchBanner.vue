@@ -4,8 +4,7 @@ import { RouteName } from '@/shared/router/routeNames'
 
 defineProps<{
   tournamentId: string
-  tournamentName: string
-  matchNumber: number
+  text: string
 }>()
 
 const { t } = useI18n()
@@ -13,9 +12,7 @@ const { t } = useI18n()
 
 <template>
   <div class="match-banner d-flex justify-content-between align-items-center mb-3">
-    <span class="fw-bold">
-      {{ t('tournament_match_banner', { name: tournamentName, number: matchNumber }) }}
-    </span>
+    <span class="fw-bold">{{ text }}</span>
     <RouterLink
       :to="{ name: RouteName.TournamentDetails, params: { tournamentId } }"
       class="btn btn-sm btn-outline-warning"

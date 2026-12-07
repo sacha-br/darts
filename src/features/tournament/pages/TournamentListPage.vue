@@ -1,13 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from '@/shared/i18n/useI18n'
 import { RouteName } from '@/shared/router/routeNames'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import SkeletonCard from '@/shared/components/SkeletonCard.vue'
 import { useTournamentStore } from '../stores/tournamentStore'
+import TournamentChampionCard from '../components/TournamentChampionCard.vue'
 import TournamentList from '../components/TournamentList.vue'
 
 const store = useTournamentStore()
 const { t } = useI18n()
+
+const championTournament = computed(() => {
+  const id = store.champion?.tournamentId
+  return id ? store.getById(id) : undefined
+})
 </script>
 
 <template>
@@ -24,7 +31,7 @@ const { t } = useI18n()
         <TournamentList :tournaments="store.sortedTournaments" />
       </div>
       <div class="col-lg-4 d-grid gap-3 align-content-start">
-        <SkeletonCard :title="t('tournament_section_champion')" :lines="2" />
+        <TournamentChampionCard :champion="store.champion" :tournament="championTournament" />
         <SkeletonCard :title="t('tournament_section_stats')" :lines="4" />
       </div>
     </div>

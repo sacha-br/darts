@@ -3,7 +3,7 @@ import { CASUAL_CONTEXT } from '../domain/types'
 import { DEFAULT_GAME_RULES } from '../constants/rules'
 
 const STORAGE_KEY = 'dartsGameState'
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 
 export interface GameStateSnapshot {
   players: Player[]
@@ -19,15 +19,19 @@ export interface GameStateSnapshot {
   startScore: number
   endWithDouble: boolean
   dartsPerTurn: number
+  finishOnFirstCheckout: boolean
   context: MatchContext
 }
 
-interface StoredGameStateV3 extends GameStateSnapshot {
+interface StoredGameState extends GameStateSnapshot {
   version: typeof SCHEMA_VERSION
 }
 
+/** Схема v3: все партии доигрывались по правилу `playToLast`. */
+type GameStateSnapshotV3 = Omit<GameStateSnapshot, 'finishOnFirstCheckout'>
+
 /** Схема v2: все партии были быстрыми, контекста не было. */
-type GameStateSnapshotV2 = Omit<GameStateSnapshot, 'context'>
+type GameStateSnapshotV2 = Omit<GameStateSnapshotV3, 'context'>
 
 /** Схема без поля `version`: броски в истории хранились строками ("D20", ранее "2x20"). */
 interface StoredGameStateV1
@@ -69,8 +73,12 @@ function migrateFromV1(legacy: StoredGameStateV1): GameStateSnapshotV2 {
   }
 }
 
-function migrateFromV2(state: GameStateSnapshotV2): GameStateSnapshot {
+function migrateFromV2(state: GameStateSnapshotV2): GameStateSnapshotV3 {
   return { ...state, context: CASUAL_CONTEXT }
+}
+
+function migrateFromV3(state: GameStateSnapshotV3): GameStateSnapshot {
+  return { ...state, finishOnFirstCheckout: false }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,21 +94,25 @@ export function loadGameState(): GameStateSnapshot | null {
     if (!isRecord(parsed) || !Array.isArray(parsed.players)) return null
 
     if (parsed.version === SCHEMA_VERSION) {
-      const { version, ...state } = parsed as unknown as StoredGameStateV3
+      const { version, ...state } = parsed as unknown as StoredGameState
       return state
+    }
+    if (parsed.version === 3) {
+      const { version, ...state } = parsed as unknown as GameStateSnapshotV3 & { version: 3 }
+      return migrateFromV3(state)
     }
     if (parsed.version === 2) {
       const { version, ...state } = parsed as unknown as GameStateSnapshotV2 & { version: 2 }
-      return migrateFromV2(state)
+      return migrateFromV3(migrateFromV2(state))
     }
-    return migrateFromV2(migrateFromV1(parsed as unknown as StoredGameStateV1))
+    return migrateFromV3(migrateFromV2(migrateFromV1(parsed as unknown as StoredGameStateV1)))
   } catch {
     return null
   }
 }
 
 export function saveGameState(state: GameStateSnapshot): void {
-  const stored: StoredGameStateV3 = { version: SCHEMA_VERSION, ...state }
+  const stored: StoredGameState = { version: SCHEMA_VERSION, ...state }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
 }
 

@@ -5,11 +5,16 @@ import type { TournamentParticipant } from '../domain/types'
 
 const props = defineProps<{
   participants: TournamentParticipant[]
+  title?: string
+  hint?: string
 }>()
 
 const lineup = defineModel<string[]>({ required: true })
 
 const { t } = useI18n()
+
+const titleText = computed(() => props.title ?? t('match_lineup_title'))
+const hintText = computed(() => props.hint ?? t('match_lineup_hint'))
 
 const rows = computed(() => {
   const names = new Map(props.participants.map((p) => [p.id, p.name]))
@@ -42,7 +47,7 @@ function shuffle(): void {
 <template>
   <section class="card shadow-sm border-0">
     <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-      <span>{{ t('match_lineup_title') }}</span>
+      <span>{{ titleText }}</span>
       <button type="button" class="btn btn-sm btn-outline-secondary" @click="shuffle">
         {{ t('btn_shuffle') }}
       </button>
@@ -79,7 +84,7 @@ function shuffle(): void {
     </ol>
 
     <div class="card-body py-2">
-      <p class="small text-muted mb-0">{{ t('match_lineup_hint') }}</p>
+      <p class="small text-muted mb-0">{{ hintText }}</p>
     </div>
   </section>
 </template>

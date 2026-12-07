@@ -1,16 +1,27 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { GameRules } from '@/features/game/domain/types'
 import { createId } from '@/shared/lib/id'
-import type { Tournament, TournamentMatch, TournamentMatchResult } from '../domain/types'
+import type {
+  PlayoffGame,
+  PlayoffRoundSettings,
+  Tournament,
+  TournamentMatch,
+  TournamentMatchResult,
+} from '../domain/types'
 import {
   addParticipant as addParticipantRule,
   createRegularMatch,
   createTournament,
+  finishTournament,
   recordMatchResult as recordMatchResultRule,
   removeParticipant as removeParticipantRule,
   removePendingMatch,
+  resetPlayoff as resetPlayoffRule,
+  startPlayoff as startPlayoffRule,
+  startPlayoffGame as startPlayoffGameRule,
+  type NewTournamentInput,
 } from '../domain/tournament'
+import { getReigningChampion } from '../domain/champion'
 import { createTournamentRepository } from '../storage'
 
 export const useTournamentStore = defineStore('tournament', () => {
@@ -23,6 +34,8 @@ export const useTournamentStore = defineStore('tournament', () => {
   const sortedTournaments = computed(() =>
     [...tournaments.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   )
+
+  const champion = computed(() => getReigningChampion(tournaments.value))
 
   function getById(id: string): Tournament | undefined {
     return tournaments.value.find((t) => t.id === id)
@@ -55,11 +68,10 @@ export const useTournamentStore = defineStore('tournament', () => {
     await repository.save(next)
   }
 
-  async function create(input: { name: string; rules: GameRules }): Promise<Tournament> {
+  async function create(input: NewTournamentInput): Promise<Tournament> {
     const tournament = createTournament({
+      ...input,
       id: createId(),
-      name: input.name,
-      rules: input.rules,
       createdAt: new Date().toISOString(),
     })
     await commit(tournament)
@@ -102,10 +114,47 @@ export const useTournamentStore = defineStore('tournament', () => {
     await commit(next)
   }
 
+  async function startPlayoff(
+    tournamentId: string,
+    input: { seeds: string[]; rounds: PlayoffRoundSettings[] },
+  ): Promise<void> {
+    await commit(
+      startPlayoffRule(requireTournament(tournamentId), {
+        ...input,
+        startedAt: new Date().toISOString(),
+      }),
+    )
+  }
+
+  async function resetPlayoff(tournamentId: string): Promise<void> {
+    await commit(resetPlayoffRule(requireTournament(tournamentId)))
+  }
+
+  async function startPlayoffGame(tournamentId: string, playoffMatchId: string): Promise<PlayoffGame> {
+    const current = requireTournament(tournamentId)
+    const { tournament, game } = startPlayoffGameRule(current, {
+      playoffMatchId,
+      id: createId(),
+      createdAt: new Date().toISOString(),
+    })
+    if (tournament !== current) await commit(tournament)
+    return game
+  }
+
+  async function finish(tournamentId: string, winnerId: string): Promise<void> {
+    await commit(
+      finishTournament(requireTournament(tournamentId), {
+        winnerId,
+        finishedAt: new Date().toISOString(),
+      }),
+    )
+  }
+
   return {
     tournaments,
     isLoaded,
     sortedTournaments,
+    champion,
 
     getById,
     load,
@@ -115,5 +164,9 @@ export const useTournamentStore = defineStore('tournament', () => {
     createMatch,
     removeMatch,
     recordMatchResult,
+    startPlayoff,
+    resetPlayoff,
+    startPlayoffGame,
+    finish,
   }
 })
